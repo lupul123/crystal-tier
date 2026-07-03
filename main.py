@@ -13,7 +13,6 @@ DATABASE_URL = os.environ.get("DATABASE_URL")
 # 1. CONFIGURARE BOT DISCORD
 # ==========================================
 intents = discord.Intents.default()
-intents.message_content = True  # OBLIGATORIU pentru a citi comanda de !sync
 bot = commands.Bot(command_prefix="!", intents=intents)
 
 def initializare_baza_date():
@@ -34,17 +33,16 @@ def initializare_baza_date():
 async def on_ready():
     initializare_baza_date()
     print(f'🤖 Botul {bot.user} este online!')
-
-# ⚡ COMANDA SECRETĂ DE SINCRONIZARE INSTANTĂ
-@bot.command(name="sync")
-async def sync(ctx):
-    try:
-        # Copiază comanda globală /tier special pentru serverul curent
-        bot.tree.copy_global_to(guild=ctx.guild)
-        synced = await bot.tree.sync(guild=ctx.guild)
-        await ctx.send(f"⚡ Sincronizat instant {len(synced)} comenzi pe acest server! Apasă CTRL+R la Discord dacă nu apar.")
-    except Exception as e:
-        await ctx.send(f"❌ Eroare la sincronizare: {e}")
+    
+    # ⚡ MODIFICARE INTELIGENTĂ: Se sincronizează singur pe toate serverele la pornire!
+    print("🔄 Se începe sincronizarea automată...")
+    for guild in bot.guilds:
+        try:
+            bot.tree.copy_global_to(guild=guild)
+            await bot.tree.sync(guild=guild)
+            print(f"⚡ Sincronizat cu succes pe serverul: {guild.name}")
+        except Exception as e:
+            print(f"Nu s-a putut sincroniza pe {guild.name}: {e}")
 
 @bot.tree.command(name="tier", description="Adaugă un jucător pe site")
 async def tier(interaction: discord.Interaction, nume: str, gamemode: str, tier: str):
@@ -166,4 +164,3 @@ if __name__ == '__main__':
     
     TOKEN_SECRET = os.environ.get("DISCORD_TOKEN")
     bot.run(TOKEN_SECRET)
-    
